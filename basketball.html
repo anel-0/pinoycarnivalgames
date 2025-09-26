@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Basketball Shooting Game</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: url("court.jpg") no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #003366;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .shop-btn, .info-btn {
+      background: #003366;
+      color: white;
+      font-weight: bold;
+      padding: 20px 35px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.3s;
+    }
+    .shop-btn:hover, .info-btn:hover { background: orange; }
+
+    .scoreboard {
+      background: white;
+      padding: 12px 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      margin-bottom: 20px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    /* Timer now above hoop */
+    .timer {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.3rem;
+      font-weight: bold;
+      background: crimson;
+      color: white;
+      padding: 5px 15px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      animation: pulse 1s infinite;
+      z-index: 3;
+      display: none; /* hidden until game starts */
+    }
+    @keyframes pulse {
+      0% { transform: scale(1) translateX(-50%); }
+      50% { transform: scale(1.05) translateX(-50%); }
+      100% { transform: scale(1) translateX(-50%); }
+    }
+
+    .game-area {
+  position: relative;
+  width: 600px;
+  height: 700px;
+  background: url("court-bg.jpg") no-repeat center center;
+  background-size: cover;
+  /* Border styling */
+  border: 10px solid #003366;
+  border-radius: 25px;
+  /* Glow + shadow for 3D effect */
+  box-shadow: 
+    0 0 25px rgba(0, 51, 102, 0.8),   /* outer glow */
+    inset 0 0 60px rgba(0, 0, 0, 0.5), /* dark inner depth */
+    inset 0 0 30px rgba(255, 255, 255, 0.15); /* soft light */
+
+  overflow: hidden;
+
+  /* Add a glossy gradient overlay for style */
+  background-blend-mode: overlay;
+  background-image: 
+    linear-gradient(to top, rgba(0, 0, 0, 0.4), rgba(255, 255, 255, 0.15)),
+    url("court-bg.jpg");
+}
+
+/* Optional glowing edge animation */
+@keyframes glowBorder {
+  0% { box-shadow: 0 0 20px rgba(0, 51, 102, 0.6); }
+  50% { box-shadow: 0 0 35px rgba(0, 102, 204, 0.9); }
+  100% { box-shadow: 0 0 20px rgba(0, 51, 102, 0.6); }
+}
+
+.game-area:hover {
+  animation: glowBorder 3s infinite ease-in-out;
+}
+
+    .hoop {
+      position: absolute;
+      top: 80px;
+      width: 150px;
+      left: 225px;
+      z-index: 2;
+    }
+
+    @keyframes moveHoopSlow { from { left: 40px; } to { left: 420px; } }
+    @keyframes moveHoopMedium { from { left: 60px; } to { left: 380px; } }
+
+    .ball {
+      position: absolute;
+      bottom: 30px;
+      width: 90px;
+      cursor: grab;
+      user-select: none;
+      left: 255px;
+      z-index: 2;
+    }
+
+    /* Aim line */
+    .aim-line {
+      position: absolute;
+      height: 3px;
+      border-top: 3px dashed red;
+      background: transparent;
+      transform-origin: left center;
+      display: none;
+      z-index: 3;
+    }
+
+    /* Hoop target circle */
+    .aim-circle {
+      position: absolute;
+      border: 4px dashed red;
+      border-radius: 50%;
+      width: 120px;
+      height: 120px;
+      opacity: 0.6;
+      pointer-events: none;
+      display: none;
+      z-index: 2;
+    }
+
+    .message {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: yellow;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
+      display: none;
+      pointer-events: none;
+      animation: floatUp 3s forwards;
+      z-index: 2;
+    }
+    @keyframes floatUp { 
+      0% { opacity: 1; transform: translate(-50%, 0); } 
+      100% { opacity: 0; transform: translate(-50%, -80px); } 
+    }
+
+    /* Center Start Button */
+    .start-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #003366;
+      color: white;
+      font-weight: bold;
+      padding: 15px 30px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 1.5rem;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+      transition: background 0.3s, transform 0.2s;
+      z-index: 5;
+    }
+    .start-btn:hover { background: orange; transform: translate(-50%, -50%) scale(1.05); }
+
+    .back-btn {
+  position:absolute;
+  top: 5%;
+  left: 3.4%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(145deg, #ff8a00, #003366);
+  color: white;
+  font-weight: bold;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.4), inset 0 0 8px rgba(255,255,255,0.3);
+  transition: all 0.3s ease;
+}
+
+.back-btn:hover {
+  background: linear-gradient(145deg, #ff3d54, #ffb347);
+  transform: translate(-50%, -50%) scale(1.05);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.5), inset 0 0 10px rgba(255,255,255,0.5);
+}
+
+    .reward-popup, .info-popup {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.95);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      z-index: 6;
+      padding: 20px;
+      color: white;
+      text-align: center;
+    }
+
+    .reward-popup h2, .info-popup h2 {
+      color: white;
+      font-size: 4rem;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 10px black;
+      text-align: justify;
+    }
+
+    /* Shop Banner */
+    .shop-banner {
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    }
+
+    .reward-options {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .reward-options .reward {
+      background: white;
+      padding: 10px;
+      border-radius: 15px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      text-align: center;
+      width: 120px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .reward-options .reward:hover { transform: scale(1.1); }
+    .reward-options img { width: 80px; height: 80px; object-fit: contain; }
+    .reward-options p { margin: 5px 0 0; font-weight: bold; color: #003366; font-size: 0.9rem; }
+
+    .play-again-btn {
+      background: #003366;
+      color: black;
+      font-weight: bold;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: background 0.3s;
+      margin-top: 15px;
+    }
+    .play-again-btn:hover { background: #003366; }
+
+    /* Centered Floating Inventory */
+.inventory-panel {
+  position: fixed;
+  top: 50%;
+  left: 20%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(12px);
+  padding: 25px;
+  border-radius: 25px;
+  width: 380px;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 5px solid #003366;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.3);
+  z-index: 99;
+  animation: fadeInScale 1s ease;
+}
+
+/* Title Styling */
+.inventory-panel h2 {
+  margin: 0 0 15px;
+  font-size: 1.8rem;
+  text-align: center;
+  color: #003366;
+  text-shadow: 0 0 10px black, 0 0 20px #003366;
+  animation: glowPulse 2s infinite alternate;
+}
+
+/* Grid Layout */
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 80px);
+  gap: 15px;
+  justify-content: center;
+}
+
+/* Each Item */
+.inventory-item {
+  background: linear-gradient(145deg, #ffffff, #d4e3ff);
+  border-radius: 15px;
+  padding: 10px 5px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: #003366;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.inventory-item:hover {
+  transform: scale(1.1) rotate(-2deg);
+  box-shadow: 0 6px 20px #ff8a00;
+}
+
+.inventory-item img {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 5px;
+}
+
+/* Animations */
+@keyframes fadeInScale {
+  0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes glowPulse {
+  from { text-shadow: 0 0 8px gold, 0 0 15px orange; }
+  to { text-shadow: 0 0 15px gold, 0 0 30px yellow; }
+}
+
+/* Confetti effect */
+@keyframes fall {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity:1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity:0; }
+}
+.confetti {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: red;
+  animation: fall 3s linear forwards;
+  z-index: 999;
+}
+
+
+  </style>
+</head>
+<body>
+  <h1>Tira ng Bayan</h1>
+  <a href="Home.html">
+  <button class="back-btn" id="backInventory">
+  Back
+  </button>
+  </a>
+  <div class="top-bar">
+    <button class="info-btn" id="infoBtn">ℹ</button>
+    <button class="shop-btn" id="shopBtn">Shop</button>
+  </div>
+
+  <div class="scoreboard">
+    Score: <span id="score">0</span> | High Score: <span id="highScore">0</span>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <!-- Timer above hoop -->
+    <div class="timer" id="timer"> Time Left: <span id="timeLeft">60</span>s</div>
+
+    <!-- Start Button in center -->
+    <button class="start-btn" id="startBtn">▶ Start Game</button>
+
+    <img src="hoop-removebg-preview.png" alt="Hoop" class="hoop" id="hoop">
+    <img src="ball-removebg-preview.png" alt="Basketball" class="ball" id="ball">
+    <div class="aim-line" id="aimLine"></div>
+    <div class="aim-circle" id="aimCircle"></div>
+    <div class="message" id="message"></div>
+
+    <!-- Game Over Popup -->
+    <div class="reward-popup" id="gameOverPopup">
+      <h2> Time’s Up!</h2>
+      <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <button class="play-again-btn" id="playAgain" style="color: white;">Play Again</button>
+        <button class="play-again-btn" style="color: white;" id="convertPoints">Convert Points</button>
+      </div>
+    </div>
+
+    <!-- Shop Popup -->
+    <div class="reward-popup" id="rewardPopup">
+      <img src="shop.jpg" alt="Shop Banner" class="shop-banner">
+      <p style="color:white; margin-bottom:10px;">Available Points: <span id="availablePoints">0</span></p>
+      <div class="reward-options">
+        <div class="reward" data-price="10"><img src="candy.png"><p>Candy - 10 pts</p></div>
+        <div class="reward" data-price="25"><img src="teddy.png"><p>Teddy - 25 pts</p></div>
+        <div class="reward" data-price="30"><img src="beer.png"><p>Beer - 30 pts</p></div>
+        <div class="reward" data-price="40"><img src="stufftoy.png"><p>Stuffed Toy - 40 pts</p></div>
+        <div class="reward" data-price="15"><img src="popcorn.png"><p>Popcorn - 15 pts</p></div>
+        <div class="reward" data-price="20"><img src="juice.png"><p>Juice - 20 pts</p></div>
+      </div>
+
+      <!-- Inventory Panel (ALWAYS visible, outside shop) -->
+<div class="inventory-panel">
+  <h3> Your Inventory</h3>
+  <div id="inventoryGrid" class="inventory-grid"></div>
+</div>
+<button class="play-again-btn" id="claimBtn" 
+  style="position: fixed; top: 70%; left: 20%; transform: translate(-50%, -50%);
+         background: #003366; font-size:1.1rem; box-shadow:0 0 15px rgba(0,0,0,0.5); color: white;">
+  Claim Prize
+</button>
+  <div class="reward-popup" id="claimPopup">
+  <h2>Congratulations!</h2>
+  <p id="claimMessage" style="font-size:1.2rem; color:white; margin-bottom:20px;"></p>
+  <button class="play-again-btn" id="closeClaim"> Close</button>
+</div>
+      <button class="play-again-btn" id="backGame"
+      style="color: white;">Back</button>
+    </div>
+
+    <!-- Info Popup -->
+    <div class="info-popup" id="infoPopup">
+      <h2>Game Mechanics</h2>
+      <p style="text-align: justify;">1. Drag the basketball left or right to aim.<br>
+        <br>
+      2. Release to shoot into the hoop.<br>
+      <br>
+      3. Each shot earns points (2–3 pts).<br>
+      <br>
+      4. The hoop moves faster as your score increases.<br>
+      <br>
+      5. You have <b>60 seconds</b> to score as much as possible.<br>
+      <br>
+      6. After time ends, you can convert points into prizes in the shop.</p>
+      <button class="play-again-btn" id="closeInfo"
+      style="color: white;"> Close</button>
+    </div>
+  </div>
+
+<script>
+let score = 0, highScore = 0, gameActive = false, points = 0, timeLeft = 60;
+let timerInterval;
+
+const ball = document.getElementById("ball");
+const hoop = document.getElementById("hoop");
+const message = document.getElementById("message");
+const aimLine = document.getElementById("aimLine");
+const aimCircle = document.getElementById("aimCircle");
+const rewardPopup = document.getElementById("rewardPopup");
+const gameOverPopup = document.getElementById("gameOverPopup");
+const playAgainBtn = document.getElementById("playAgain");
+const convertPointsBtn = document.getElementById("convertPoints");
+const backGameBtn = document.getElementById("backGame");
+const inventoryGrid = document.getElementById("inventoryGrid");
+const availablePoints = document.getElementById("availablePoints");
+const shopBtn = document.getElementById("shopBtn");
+const infoBtn = document.getElementById("infoBtn");
+const infoPopup = document.getElementById("infoPopup");
+const closeInfo = document.getElementById("closeInfo");
+const timeDisplay = document.getElementById("timeLeft");
+const timerDiv = document.getElementById("timer");
+const startBtn = document.getElementById("startBtn");
+
+let isDragging = false, dragStartX, ballStartX;
+
+function startTimer(){
+  timeLeft = 60;
+  timeDisplay.textContent = timeLeft;
+  timerInterval = setInterval(()=>{
+    if(gameActive){
+      timeLeft--;
+      timeDisplay.textContent = timeLeft;
+      if(timeLeft<=0){
+        clearInterval(timerInterval);
+        gameActive = false;
+        gameOverPopup.style.display = "flex";
+      }
+    }
+  },1000);
+}
+
+// Start Game Button
+startBtn.addEventListener("click", () => {
+  resetGame();
+  gameActive = true;
+  startTimer();
+  startBtn.style.display = "none"; // hide button after starting
+  timerDiv.style.display = "block"; // show timer above hoop
+});
+
+// Show aim when dragging
+ball.addEventListener('mousedown', e => {
+  if(!gameActive) return;
+  isDragging = true;
+  dragStartX = e.clientX;
+  ballStartX = ball.offsetLeft;
+  ball.style.cursor = "grabbing";
+  aimLine.style.display = "block";
+  aimCircle.style.display = "block";
+  updateAimAssist();
+});
+
+document.addEventListener('mousemove', e => {
+  if(isDragging && gameActive){
+    let deltaX = e.clientX - dragStartX;
+    let newX = ballStartX + deltaX;
+    newX = Math.max(30, Math.min(newX, 480));
+    ball.style.left = `${newX}px`;
+    updateAimAssist();
+  }
+});
+
+// Hide aim when releasing
+document.addEventListener('mouseup', () => {
+  if(isDragging && gameActive){
+    isDragging = false;
+    ball.style.cursor = "grab";
+    aimLine.style.display = "none";
+    aimCircle.style.display = "none";
+    shootBall();
+  }
+});
+
+function updateAimAssist(){
+  const ballRect = ball.getBoundingClientRect();
+  const hoopRect = hoop.getBoundingClientRect();
+  const gameRect = document.getElementById("gameArea").getBoundingClientRect();
+
+  const ballX = ballRect.left + ballRect.width/2;
+  const ballY = ballRect.top + ballRect.height/2;
+  const hoopX = hoopRect.left + hoopRect.width/2;
+  const hoopY = hoopRect.top + hoopRect.height/2;
+
+  const dx = hoopX - ballX;
+  const dy = hoopY - ballY;
+  const distance = Math.sqrt(dx*dx + dy*dy);
+  const angle = Math.atan2(dy, dx)*(180/Math.PI);
+  aimLine.style.width = `${distance}px`;
+  aimLine.style.left = `${ballX - gameRect.left}px`;
+  aimLine.style.top = `${ballY - gameRect.top}px`;
+  aimLine.style.transform = `rotate(${angle}deg)`;
+
+  aimCircle.style.left = `${hoopX - gameRect.left - 60}px`;
+  aimCircle.style.top = `${hoopY - gameRect.top - 60}px`;
+}
+
+function adjustHoopMovement(){
+  if(score<20) hoop.style.animation="none";
+  else if(score<50) hoop.style.animation="moveHoopSlow 3s infinite alternate ease-in-out";
+  else hoop.style.animation="moveHoopMedium 2.5s infinite alternate ease-in-out";
+}
+
+function shootBall(){
+  message.style.display="none";
+  const startX = ball.offsetLeft;
+  const startY = ball.offsetTop;
+  const targetX = hoop.offsetLeft + hoop.offsetWidth/2 - ball.offsetWidth/2;
+  const targetY = hoop.offsetTop;
+  const controlX = (startX + targetX)/2;
+  const controlY = startY - 400;
+  let startTime=null;
+  const spinDir=Math.random()<0.5?1:-1;
+
+  function animateShot(timestamp){
+    if(!startTime) startTime=timestamp;
+    const progress = Math.min((timestamp-startTime)/1000,1);
+    const x = (1-progress)**2*startX + 2*(1-progress)*progress*controlX + progress**2*targetX;
+    const y = (1-progress)**2*startY + 2*(1-progress)*progress*controlY + progress**2*targetY;
+    const rotation = progress*spinDir*1080;
+    ball.style.left=`${x}px`;
+    ball.style.top=`${y}px`;
+    ball.style.transform=`rotate(${rotation}deg)`;
+    if(progress<1) requestAnimationFrame(animateShot);
+    else{
+      const ballRect = ball.getBoundingClientRect();
+      const hoopRect = hoop.getBoundingClientRect();
+      const ballCenterX = ballRect.left + ballRect.width/2;
+      const ballCenterY = ballRect.top + ballRect.height/2;
+      const hoopTopY = hoopRect.top + 30;
+      const insideHoop = ballCenterX>hoopRect.left+20 && ballCenterX<hoopRect.right-20 &&
+                         ballCenterY>hoopTopY && ballCenterY<hoopRect.bottom;
+      if(insideHoop){
+        let pointsScored=2;
+        if(score>=20 && score<50) pointsScored=Math.random()<0.5?2:3;
+        if(score>=50) pointsScored=3;
+        score+=pointsScored;
+        message.textContent=`+${pointsScored} Points`;
+        message.style.display="block";
+        message.style.animation="none"; void message.offsetWidth;
+        message.style.animation="floatUp 3s forwards";
+        if(score>highScore) highScore=score;
+      }
+      document.getElementById("score").textContent=score;
+      document.getElementById("highScore").textContent=highScore;
+      setTimeout(()=>{ ball.style.left="255px"; ball.style.top=""; ball.style.transform="rotate(0deg)"; adjustHoopMovement(); },300);
+    }
+  }
+  requestAnimationFrame(animateShot);
+}
+
+
+function resetGame(){
+  score=0; 
+  gameActive=false;
+  document.getElementById("score").textContent=score;
+  gameOverPopup.style.display="none";
+  rewardPopup.style.display="none";
+  ball.style.left="255px";
+  clearInterval(timerInterval);
+  timeDisplay.textContent=60;
+  timerDiv.style.display = "none"; // hide timer until start
+  startBtn.style.display = "block"; // show start again
+}
+
+playAgainBtn.addEventListener("click", () => {
+  resetGame();
+  gameActive = true;
+  startTimer();
+  timerDiv.style.display = "block";
+  startBtn.style.display = "none";
+});
+
+convertPointsBtn.addEventListener("click", () => {
+  points+=score; availablePoints.textContent=points; score=0;
+  document.getElementById("score").textContent=score;
+  gameOverPopup.style.display="none"; rewardPopup.style.display="flex";
+});
+
+backGameBtn.addEventListener("click", () => { rewardPopup.style.display="none"; });
+
+shopBtn.addEventListener("click", () => {
+  availablePoints.textContent=points;
+  rewardPopup.style.display="flex";
+});
+
+infoBtn.addEventListener("click", ()=>{ infoPopup.style.display="flex"; });
+closeInfo.addEventListener("click", ()=>{ infoPopup.style.display="none"; });
+
+document.querySelectorAll(".reward-options .reward").forEach(reward => {
+  reward.addEventListener("click", () => {
+    let price=parseInt(reward.dataset.price);
+    let name=reward.querySelector("p").textContent;
+    let imgSrc=reward.querySelector("img").src;
+    if(points>=price){
+      points-=price;
+      availablePoints.textContent=points;
+      let item=document.createElement("div");
+      item.classList.add("inventory-item");
+      item.innerHTML=`<img src="${imgSrc}" alt=""><div>${name}</div>`;
+      inventoryGrid.appendChild(item);
+    } else alert("Not enough points!");
+  });
+});
+
+const claimBtn = document.getElementById("claimBtn");
+const claimPopup = document.getElementById("claimPopup");
+const claimMessage = document.getElementById("claimMessage");
+const closeClaim = document.getElementById("closeClaim");
+
+function launchConfetti(){
+  for(let i=0;i<30;i++){
+    let confetti=document.createElement("div");
+    confetti.classList.add("confetti");
+    confetti.style.left=Math.random()*100+"vw";
+    confetti.style.background=`hsl(${Math.random()*360},100%,50%)`;
+    confetti.style.animationDuration=(Math.random()*2+2)+"s";
+    document.body.appendChild(confetti);
+    setTimeout(()=>confetti.remove(),3000);
+  }
+}
+
+claimBtn.addEventListener("click", () => {
+  let items = [];
+  document.querySelectorAll(".inventory-item").forEach(item=>{
+    items.push(item.innerText.trim());
+  });
+  if(items.length === 0){
+    alert("No items to claim!");
+    return;
+  }
+  // Show claim popup with items
+  claimMessage.textContent = "You won: " + items.join(", ");
+  claimPopup.style.display = "flex";
+  // Clear inventory
+  inventoryGrid.innerHTML = "";
+  // Launch confetti
+  launchConfetti();
+});
+
+closeClaim.addEventListener("click", () => {
+  claimPopup.style.display = "none";
+});
+
+</script>
+</body>
+</html>

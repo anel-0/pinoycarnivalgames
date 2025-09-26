@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guessing Game — 90s</title>
+  <style>
+    :root{
+      --primary:#003366; /* user's favourite */
+      --accent:#ffb703;
+      --bg: linear-gradient(180deg,#071a2f 0%, #09263f 60%, #062033 100%);
+      --card:#07243a;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter, Poppins, system-ui, Arial;
+      background: var(--bg);
+      color:#e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+    }
+    .wrapper{
+      width:100%;
+      max-width:980px;
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:22px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));
+      border:1px solid rgba(255,255,255,0.03);
+      border-radius:14px;
+      padding:18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    header h1{margin:0 0 6px 0;font-size:20px;color:var(--accent)}
+    header p{margin:0;color:#bcd6ef;font-size:13px}
+
+    /* Info button */
+.info-btn {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  font-size: 20px;
+  font-weight: 800;
+  background: var(--accent);
+  color: #04263b;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+.info-btn:hover { background: #ff8a00; }
+
+/* Modal */
+.modal {
+  display: none; 
+  position: fixed;
+  z-index: 999;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.75);
+  display:flex;align-items:center;justify-content:center;
+}
+.modal-content {
+  background: var(--card);
+  padding: 28px;
+  border-radius: 16px;
+  max-width: 600px;
+  width: 90%;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.6;
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+.modal-content h2 {
+  margin-top: 0;
+  color: var(--accent);
+  font-size: 26px;
+  text-align: center;
+}
+.close-btn {
+  float: right;
+  font-size: 32px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #fff;
+}
+.close-btn:hover { color: var(--accent); }
+
+.back-btn {
+  position: fixed;
+  top: 5%;
+  left: 5.4%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(145deg, #ff8a00, #003366);
+  color: white;
+  font-weight: bold;
+  padding: 15px 30px;
+  border: none;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.4), inset 0 0 8px rgba(255,255,255,0.3);
+  transition: all 0.3s ease;
+}
+
+
+    /* left big panel */
+    .game{
+      padding:18px;
+      min-height:420px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    .big-timer{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:10px;
+    }
+    .timer-box{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+      padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);
+      display:flex;gap:12px;align-items:center;
+    }
+    .timer-value{font-size:20px;font-weight:700;color:var(--accent)}
+    .category-badge{background:var(--glass);padding:8px 12px;border-radius:999px;font-weight:600;font-size:13px}
+
+    .hints{
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.04));
+      padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+      min-height:120px;display:flex;flex-direction:column;gap:8px;
+    }
+    .hints .hint{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);font-size:14px}
+    .controls{display:flex;gap:10px;align-items:center}
+    input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;font-size:15px}
+    button{cursor:pointer;border:0;padding:10px 14px;border-radius:10px;font-weight:700}
+    .btn-primary{background:var(--primary);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.05);color:#cfe6ff}
+
+    .log{
+      margin-top:8px;max-height:170px;overflow:auto;padding:10px;border-radius:10px;background:rgba(0,0,0,0.12);
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .log .row{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+    .log .player{color:#ffd7a6;font-weight:700}
+    .log .computer{color:#bfe7c7;font-weight:700}
+
+    /* right panel */
+    .sidebar{padding:18px;display:flex;flex-direction:column;gap:12px}
+    .word-card{background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(0,0,0,0.06));padding:14px;border-radius:12px}
+
+    .center{display:flex;align-items:center;justify-content:center}
+    .big-start{font-size:18px;padding:16px 20px;border-radius:14px;background:linear-gradient(90deg,var(--accent),#ff8a00);color:#04263b;font-weight:800}
+
+    footer{font-size:12px;color:#9fc6ff}
+
+    /* responsive */
+    @media(max-width:920px){
+      .wrapper{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <a href="Home.html">
+  </div>
+      <button class="back-btn" id="backGame">Back</button>
+    </div>
+    </a>
+  <div class="wrapper">
+    <div class="card game">
+      <header>
+        <h1>Hula-Hula Game</h1>
+        <p>Guess the word in <strong>90 seconds</strong>. The computer will answer <em>yes</em>, <em>no</em> or <em>maybe</em>.</p>
+      </header>
+      <!-- Info Button -->
+<button id="infoBtn" class="info-btn">i</button>
+
+<!-- Modal Popup -->
+<div id="infoModal" class="modal">
+  <div class="modal-content">
+    <span id="closeModal" class="close-btn">&times;</span>
+    <h2>📜 Rules & Mechanics</h2>
+    <ul>
+      <li>You have <b>90 seconds</b> to guess the correct word.</li>
+      <li>Categories: <b>tao</b>, <b>hayop</b>, <b>lugar</b>, <b>pagkain</b>, <b>bagay</b>, <b>pelikula</b>, <b>kanta</b>, <b>sports</b>, <b>laro</b>.</li>
+      <li>Hints: You can reveal up to <b>5 hints</b> one by one.</li>
+      <li>The computer will answer: <b>yes</b>, <b>no</b>, or <b>maybe</b>.</li>
+      <li>You may also guess the <b>category</b> directly for guidance.</li>
+      <li>Try to guess as fast as possible to set a <b>high score</b>!</li>
+    </ul>
+  </div>
+</div>
+
+
+
+      <div class="big-timer">
+        <div class="timer-box">
+          <div>
+            <div style="font-size:12px;color:#aee1ff">Time left</div>
+            <div class="timer-value" id="timer">90s</div>
+          </div>
+          <div class="category-badge" id="category">—</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button id="startBtn" class="big-start">Start Game</button>
+          <button id="revealBtn" class="btn-ghost">Reveal Answer</button>
+        </div>
+      </div>
+
+      <div class="hints" id="hints">
+        <!-- hints will appear here -->
+        <div style="font-size:13px;color:#cfe6ff">Hints (up to 5). Click <strong>Next Hint</strong> to reveal one by one.</div>
+      </div>
+
+      <div class="controls">
+        <input id="guessInput" type="text" placeholder="Type your guess (word, category, or hint like 'lumilipad')" disabled />
+        <button id="guessBtn" class="btn-primary" disabled>Guess</button>
+        <button id="hintBtn" class="btn-ghost" disabled>Next Hint</button>
+      </div>
+
+      <div class="log" id="log" aria-live="polite">
+        <!-- conversation log -->
+      </div>
+
+      <footer>
+        Tip: You can guess the <em>category</em> (tao / hayop / lugar / pagkain / bagay) to get a quick "yes" if correct. You can also guess attribute phrases like "lumilipad", "nasa lupa", "matamis" — the game checks attributes for direct matches.
+      </footer>
+    </div>
+
+    <aside class="card sidebar">
+      <div class="word-card center">
+        <div>
+          <div style="font-size:12px;color:#9fc6ff">Rounds played</div>
+          <div id="rounds" style="font-size:18px;font-weight:800">0</div>
+        </div>
+      </div>
+
+      <div class="word-card">
+        <div style="font-size:13px;color:#bfe0ff;margin-bottom:8px">Last computer replies</div>
+        <div id="lastReplies" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <div class="word-card center">
+        <div>
+          <div style="font-size:12px;color:#9fc6ff">Highscore: Fastest correct (seconds left)</div>
+          <div id="highscore" style="font-size:18px;font-weight:800">—</div>
+        </div>
+      </div>
+
+      <div class="word-card center">
+        <div style="font-size:13px;color:#cfe7ff">Good luck — have fun!</div>
+      </div>
+    </aside>
+    
+  </div>
+
+
+  <script>
+    // Info Modal
+const infoBtn = document.getElementById('infoBtn');
+const infoModal = document.getElementById('infoModal');
+const closeModal = document.getElementById('closeModal');
+
+infoBtn.onclick = ()=> infoModal.style.display = "flex";
+closeModal.onclick = ()=> infoModal.style.display = "none";
+window.onclick = (e)=>{ if(e.target===infoModal) infoModal.style.display="none"; };
+
+    // WORD BANK: each entry has: word, category, 5 hints (friendly), attributes (simple tags)
+    const WORDS = [
+  {word:'Ben&Ben', category:'tao', hints:[
+    'Isang sikat na banda sa Pilipinas.', 
+    'May maraming miyembro.', 
+    'Kilala sa mga kantang hugot.', 
+    'Nagpasikat ng kantang "Leaves".', 
+    'Madalas kumanta ng OPM.'
+  ], attrs:['banda','opm','tao','sikat na mang-aawit']},
+
+  {word:'Moira dela Torre', category:'tao', hints:[
+    'Isang sikat na mang-aawit sa Pilipinas.', 
+    'Kilala sa mga kantang tungkol sa pag-ibig.', 
+    'Nagpasikat ng kantang "Paubaya".', 
+    'Isang babae.', 
+    'Isa sa mga top OPM artist ngayon.'
+  ], attrs:['opm','babae','singer','hugot songs']},
+
+  {word:'Sarah Geronimo', category:'tao', hints:[
+    'Isang sikat na mang-aawit at aktres.', 
+    'Tinaguriang Popstar Royalty.', 
+    'Nagpasikat ng kantang "Tala".', 
+    'Laging nasa mga concert.', 
+    'Isa sa pinakamalaking artista sa Pilipinas.'
+  ], attrs:['opm','popstar','singer','aktres']},
+
+  {word:'Vice Ganda', category:'tao', hints:[
+    'Isang sikat na komedyante at TV host.', 
+    'Kilala sa It’s Showtime.', 
+    'May mga pelikulang kumita ng malaki.', 
+    'Isang stand-up comedian.', 
+    'Laging nagpapatawa sa mga Pilipino.'
+  ], attrs:['komedyante','host','actor','opm personality']},
+
+  {word:'Kathryn Bernardo', category:'tao', hints:[
+    'Isang sikat na aktres sa Pilipinas.', 
+    'Kilala sa tambalan nila ni Daniel Padilla.', 
+    'Bida sa pelikulang "Hello, Love, Goodbye".', 
+    'Isa sa mga pinakamalaking artista ngayon.', 
+    'Laging laman ng mga teleserye.'
+  ], attrs:['aktres','artista','celebrity','opm personality']},
+
+  // Keep your other words (hayop, pagkain, lugar, bagay) here...
+  {word:'aso', category:'hayop', hints:[
+    'Isa akong hayop.', 'Madalas akong alagaan ng tao.', 'Marunong akong tumahol.', 'Karaniwang kasama sa bahay.', 'Tapat sa amo.'
+  ], attrs:['tumahol','nasa lupa','apat na paa','mabalahibo']},
+
+  {word:'mangga', category:'pagkain', hints:[
+    'Isang pagkain.', 'Matamis kapag hinog.', 'Karaniwang dilaw o berde.', 'May buto sa gitna.', 'Paborito sa tuyo at hilaw na pagkain sa Pilipinas.'
+  ], attrs:['matamis','may buto','prutas','maasim kapag hilaw']},
+
+  {word:'bundok', category:'lugar', hints:[
+    'Isang lugar.', 'Mataas kaysa karaniwang lupa.', 'May tuktok o summit.', 'Madalas may hiking trail.', 'Karaniwang may maraming puno.'
+  ], attrs:['mataas','may tuktok','lugar na mataas']}
+];
+
+    // UI elements
+    const startBtn = document.getElementById('startBtn');
+    const timerEl = document.getElementById('timer');
+    const categoryEl = document.getElementById('category');
+    const hintsEl = document.getElementById('hints');
+    const guessInput = document.getElementById('guessInput');
+    const guessBtn = document.getElementById('guessBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const logEl = document.getElementById('log');
+    const revealBtn = document.getElementById('revealBtn');
+    const roundsEl = document.getElementById('rounds');
+    const lastReplies = document.getElementById('lastReplies');
+    const highscoreEl = document.getElementById('highscore');
+
+    let target = null;
+    let timeLeft = 90;
+    let timerId = null;
+    let revealedHints = 0;
+    let rounds = 0;
+    let fastestLeft = null; // seconds left
+
+    function pickWord(){
+      const index = Math.floor(Math.random()*WORDS.length);
+      return JSON.parse(JSON.stringify(WORDS[index])); // clone
+    }
+
+    function startGame(){
+  stopTimer();
+  target = pickWord();
+  timeLeft = 90;
+  revealedHints = 0;
+  rounds++;
+  roundsEl.textContent = rounds;
+  categoryEl.textContent = '—';
+  hintsEl.innerHTML = '<div style="font-size:13px;color:#cfe6ff">Hints (up to 5). Click <strong>Next Hint</strong> to reveal one by one.</div>';
+  logEl.innerHTML = '';
+  lastReplies.innerHTML = '';
+  guessInput.disabled = false; guessBtn.disabled = false; hintBtn.disabled = false;
+  guessInput.value = '';
+  startBtn.textContent = 'Restart';
+  addLog('computer', `A word has been chosen. You have ${timeLeft} seconds.`);
+
+  // start timer
+  timerEl.textContent = `${timeLeft}s`;
+  timerId = setInterval(()=>{
+    timeLeft--;
+    timerEl.textContent = `${timeLeft}s`;
+    if(timeLeft<=0){
+      stopTimer();
+      endGame(false);
+    }
+  },1000);
+
+  revealNextHint(); // ✅ auto-reveal first hint
+}
+
+
+    function stopTimer(){
+      if(timerId) {clearInterval(timerId); timerId=null}
+    }
+
+    function endGame(won){
+      guessInput.disabled = true; guessBtn.disabled = true; hintBtn.disabled = true;
+      if(won){
+        addLog('computer', `🎉 Correct! The word was: ${target.word}`);
+        // record fastest
+        if(fastestLeft===null || timeLeft>fastestLeft) fastestLeft = timeLeft;
+        highscoreEl.textContent = fastestLeft + 's';
+      } else {
+        addLog('computer', `⏰ Time's up! The correct answer was: ${target.word}`);
+      }
+      // reveal category
+      categoryEl.textContent = target.category;
+      // show some last replies summary
+      lastReplies.innerHTML = `
+        <div style="font-size:14px;color:#bfe7c7">Word: ${target.word}</div>
+        <div style="font-size:13px;color:#cfe7ff">Category: ${target.category}</div>
+      `;
+    }
+
+    function addLog(who, text){
+      const row = document.createElement('div');
+      row.className = 'row';
+      const whoEl = document.createElement('div');
+      whoEl.className = who==='player' ? 'player' : 'computer';
+      whoEl.textContent = who==='player' ? 'You:' : 'Computer:';
+      const textEl = document.createElement('div');
+      textEl.className = 'text';
+      textEl.innerHTML = text;
+      row.appendChild(whoEl);
+      row.appendChild(textEl);
+      logEl.prepend(row);
+    }
+
+    function revealNextHint(){
+      if(!target) return;
+      if(revealedHints >= target.hints.length) return;
+      const hint = target.hints[revealedHints];
+      const div = document.createElement('div');
+      div.className = 'hint';
+      div.textContent = (revealedHints+1)+'. ' + hint;
+      hintsEl.appendChild(div);
+      revealedHints++;
+      // auto-show category badge as '—' until user guesses category via input
+    }
+
+    function handleGuess(raw){
+      if(!target) return;
+      const guess = raw.trim().toLowerCase();
+      if(!guess) return;
+      addLog('player', guess);
+
+      // Exact match -> correct
+      if(guess === target.word.toLowerCase()){
+        stopTimer();
+        addLog('computer', 'correct! 🎉');
+        endGame(true);
+        return;
+      }
+
+      // If guess is one of the 5 main categories
+      const categories = ['tao','hayop','lugar','pagkain','bagay'];
+      if(categories.includes(guess)){
+        if(guess === target.category) {
+          addLog('computer', 'yes — correct category!');
+        } else {
+          addLog('computer', 'no');
+        }
+        return;
+      }
+
+      // If guess matches any attribute tag exactly
+      const normalizedGuess = guess.replace(/[^a-zA-Z0-9\s'-]/g,'');
+      const matchAttr = target.attrs.some(a => a.toLowerCase() === normalizedGuess);
+      if(matchAttr){
+        addLog('computer', 'yes');
+        return;
+      }
+
+      // If guess contains words that appear in any hint text -> maybe
+      const hintMatch = target.hints.some(h=> h.toLowerCase().includes(normalizedGuess));
+      if(hintMatch){ addLog('computer','maybe (your guess matches hint words)'); return; }
+
+      // Fuzzy similarity: letter overlap ratio
+      const sim = similarity(normalizedGuess, target.word.toLowerCase());
+      if(sim >= 0.4){
+        addLog('computer','maybe');
+        return;
+      }
+
+      // Default no
+      addLog('computer','no');
+    }
+
+    function similarity(a,b){
+      if(!a || !b) return 0;
+      // count longest common substring length / average length
+      const lcs = longestCommonSubstring(a,b);
+      return lcs / ((a.length + b.length)/2);
+    }
+
+    function longestCommonSubstring(s,t){
+      const m = s.length, n = t.length;
+      if(m===0 || n===0) return 0;
+      const dp = Array(m+1).fill(null).map(()=>Array(n+1).fill(0));
+      let max = 0;
+      for(let i=1;i<=m;i++){
+        for(let j=1;j<=n;j++){
+          if(s[i-1] === t[j-1]){
+            dp[i][j] = dp[i-1][j-1] + 1;
+            if(dp[i][j] > max) max = dp[i][j];
+          }
+        }
+      }
+      return max;
+    }
+
+    // events
+    startBtn.addEventListener('click', ()=> startGame());
+    hintBtn.addEventListener('click', ()=> revealNextHint());
+    revealBtn.addEventListener('click', ()=>{
+      if(!target) return; stopTimer(); endGame(false);
+    });
+
+    guessBtn.addEventListener('click', ()=>{
+      handleGuess(guessInput.value);
+      guessInput.value = '';
+      guessInput.focus();
+    });
+    guessInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ guessBtn.click(); } });
+
+    // friendly startup note
+    addLog('computer', 'Welcome! Press START to begin.');
+
+    // make UI accessible: focus on input when started
+    // (optionally reveal the first hint automatically on start)
+    (function attachShortcuts(){
+      document.addEventListener('keydown', (e)=>{
+        if(e.key.toLowerCase()==='h') hintBtn.click();
+        if(e.key.toLowerCase()==='s') startBtn.click();
+      });
+    })();
+
+  </script>
+</body>
+</html>
